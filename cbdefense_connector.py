@@ -25,7 +25,7 @@ import requests
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from cbdefense_consts import *
+import cbdefense_consts as consts
 
 
 class RetVal(tuple):
@@ -52,7 +52,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         if not isinstance(self._state, dict):
             self.debug_print("Resetting the state file with the default format")
             self._state = {"app_version": self.get_app_json().get("app_version")}
-            return self.set_status(phantom.APP_ERROR, CBD_STATE_FILE_CORRUPT_ERROR)
+            return self.set_status(phantom.APP_ERROR, consts.CBD_STATE_FILE_CORRUPT_ERROR)
 
         config = self.get_config()
 
@@ -89,7 +89,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         try:
             ipaddress.ip_address(str(ip_address_input))
         except Exception as e:
-            self.debug_print(EXCEPTION_OCCURRED, self._get_error_message_from_exception(e))
+            self.debug_print(consts.EXCEPTION_OCCURRED, self._get_error_message_from_exception(e))
             return False
 
         return True
@@ -98,22 +98,24 @@ class CarbonBlackDefenseConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    action_result.set_status(phantom.APP_ERROR, INVALID_INT.format(param=key))
+                    action_result.set_status(
+                        phantom.APP_ERROR, consts.INVALID_INT.format(param=key)
+                    )
                     return None
 
                 parameter = int(parameter)
             except Exception:
-                action_result.set_status(phantom.APP_ERROR, INVALID_INT.format(param=key))
+                action_result.set_status(phantom.APP_ERROR, consts.INVALID_INT.format(param=key))
                 return None
 
             if parameter < 0:
                 action_result.set_status(
-                    phantom.APP_ERROR, ERROR_NEGATIVE_INT_PARAM.format(param=key)
+                    phantom.APP_ERROR, consts.ERROR_NEGATIVE_INT_PARAM.format(param=key)
                 )
                 return None
 
             if not allow_zero and parameter == 0:
-                action_result.set_status(phantom.APP_ERROR, NON_ZERO_ERROR.format(param=key))
+                action_result.set_status(phantom.APP_ERROR, consts.NON_ZERO_ERROR.format(param=key))
                 return None
 
         return parameter
@@ -130,22 +132,22 @@ class CarbonBlackDefenseConnector(BaseConnector):
         :param e: Exception object
         :return: error message
         """
-        error_msg = ERROR_MSG_EXCEPTION
-        error_code = ERROR_CODE_EXCEPTION
+        error_msg = consts.ERROR_MSG_EXCEPTION
+        error_code = consts.ERROR_CODE_EXCEPTION
         try:
             if e.args:
                 if len(e.args) > 1:
                     error_code = e.args[0]
                     error_msg = e.args[1]
                 elif len(e.args) == 1:
-                    error_code = ERROR_CODE_EXCEPTION
+                    error_code = consts.ERROR_CODE_EXCEPTION
                     error_msg = e.args[0]
             else:
-                error_code = ERROR_CODE_EXCEPTION
-                error_msg = ERROR_MSG_EXCEPTION
+                error_code = consts.ERROR_CODE_EXCEPTION
+                error_msg = consts.ERROR_MSG_EXCEPTION
         except Exception:
-            error_code = ERROR_CODE_EXCEPTION
-            error_msg = ERROR_MSG_EXCEPTION
+            error_code = consts.ERROR_CODE_EXCEPTION
+            error_msg = consts.ERROR_MSG_EXCEPTION
 
         return f"Error Code: {error_code}. Error Message: {error_msg}"
 
@@ -154,7 +156,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
-            action_result.set_status(phantom.APP_ERROR, CBD_EMPTY_RESPONSE_NO_HEADER), None
+            action_result.set_status(phantom.APP_ERROR, consts.CBD_EMPTY_RESPONSE_NO_HEADER), None
         )
 
     def _process_html_response(self, response, action_result):
@@ -241,17 +243,19 @@ class CarbonBlackDefenseConnector(BaseConnector):
 
         if "notification" in endpoint:
             if not self._siem_auth:
-                return RetVal(action_result.set_status(phantom.APP_ERROR, CBD_SIEM_ERROR))
+                return RetVal(action_result.set_status(phantom.APP_ERROR, consts.CBD_SIEM_ERROR))
             auth_header = {"X-Auth-Token": self._siem_auth}
         elif is_new_api:
             if not self._custom_api_auth:
-                return RetVal(action_result.set_status(phantom.APP_ERROR, CBD_CUSTOM_API_ERROR))
+                return RetVal(
+                    action_result.set_status(phantom.APP_ERROR, consts.CBD_CUSTOM_API_ERROR)
+                )
             if not self._org_key:
-                return RetVal(action_result.set_status(phantom.APP_ERROR, CBD_ORG_KEY_ERROR))
+                return RetVal(action_result.set_status(phantom.APP_ERROR, consts.CBD_ORG_KEY_ERROR))
             auth_header = {"X-Auth-Token": self._custom_api_auth}
         else:
             if not self._api_auth:
-                return RetVal(action_result.set_status(phantom.APP_ERROR, CBD_API_ERROR))
+                return RetVal(action_result.set_status(phantom.APP_ERROR, consts.CBD_API_ERROR))
             auth_header = {"X-Auth-Token": self._api_auth}
 
         if headers:
@@ -267,7 +271,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
                 headers=headers,
                 verify=config.get("verify_server_cert", True),
                 params=params,
-                timeout=CBD_DEFAULT_REQUEST_TIMEOUT,
+                timeout=consts.CBD_DEFAULT_REQUEST_TIMEOUT,
             )
         except Exception:
             return RetVal(
@@ -281,14 +285,14 @@ class CarbonBlackDefenseConnector(BaseConnector):
         self.save_progress("Querying policies to test connectivity")
 
         ret_val, response = self._make_rest_call(
-            CBD_POLICY_SUMMARY_API.format(self._org_key), action_result
+            consts.CBD_POLICY_SUMMARY_API.format(self._org_key), action_result
         )
 
         if phantom.is_fail(ret_val):
-            self.save_progress(TEST_CONNECTIVITY_FAILED)
+            self.save_progress(consts.TEST_CONNECTIVITY_FAILED)
             return ret_val
 
-        self.save_progress(TEST_CONNECTIVITY_PASSED)
+        self.save_progress(consts.TEST_CONNECTIVITY_PASSED)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_list_policies(self, param):
@@ -296,7 +300,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         ret_val, response = self._make_rest_call(
-            CBD_POLICY_SUMMARY_API.format(self._org_key), action_result
+            consts.CBD_POLICY_SUMMARY_API.format(self._org_key), action_result
         )
 
         if phantom.is_fail(ret_val):
@@ -332,7 +336,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         body.update(policy_info)
 
         ret_val, response = self._make_rest_call(
-            CBD_POLICY_API.format(self._org_key), action_result, data=body, method="post"
+            consts.CBD_POLICY_API.format(self._org_key), action_result, data=body, method="post"
         )
 
         if phantom.is_fail(ret_val):
@@ -351,7 +355,9 @@ class CarbonBlackDefenseConnector(BaseConnector):
             return action_result.get_status()
 
         ret_val, response = self._make_rest_call(
-            CBD_POLICY_API_DEL.format(self._org_key, policy_id), action_result, method="delete"
+            consts.CBD_POLICY_API_DEL.format(self._org_key, policy_id),
+            action_result,
+            method="delete",
         )
 
         if phantom.is_fail(ret_val):
@@ -359,7 +365,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
 
         action_result.set_summary({"policy_id": policy_id})
 
-        return action_result.set_status(phantom.APP_SUCCESS, CBD_POLICY_DELETED)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.CBD_POLICY_DELETED)
 
     def _handle_add_rule(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -378,7 +384,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
             return action_result.get_status()
 
         ret_val, response = self._make_rest_call(
-            CBD_ADD_RULE_API.format(self._org_key, policy_id),
+            consts.CBD_ADD_RULE_API.format(self._org_key, policy_id),
             action_result,
             data=rule_info,
             method="post",
@@ -400,7 +406,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         if policy_id is None or rule_id is None:
             return action_result.get_status()
         ret_val, response = self._make_rest_call(
-            CBD_DEL_RULE_API.format(self._org_key, policy_id, rule_id),
+            consts.CBD_DEL_RULE_API.format(self._org_key, policy_id, rule_id),
             action_result,
             method="delete",
         )
@@ -411,7 +417,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         action_result.add_data(response)
         action_result.set_summary({"rule_id": rule_id})
 
-        return action_result.set_status(phantom.APP_SUCCESS, CBD_RULE_DELETED)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.CBD_RULE_DELETED)
 
     def _handle_list_devices(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -433,7 +439,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
                 return action_result.get_status()
             params["rows"] = limit
 
-        list_devices_api = CBD_LIST_DEVICE_API.format(self._org_key)
+        list_devices_api = consts.CBD_LIST_DEVICE_API.format(self._org_key)
         ret_val, response = self._make_rest_call(
             list_devices_api, action_result, data=params, method="post", is_new_api=True
         )
@@ -462,7 +468,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
             "options": {"policy_id": policy_id},
         }
 
-        update_policy_api = CBD_UPDATE_DEVICE_API.format(self._org_key)
+        update_policy_api = consts.CBD_UPDATE_DEVICE_API.format(self._org_key)
         ret_val, response = self._make_rest_call(
             update_policy_api, action_result, data=body, method="post", is_new_api=True
         )
@@ -472,7 +478,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         action_result.add_data(response)
         action_result.set_summary({"device_id": device_id})
 
-        return action_result.set_status(phantom.APP_SUCCESS, CBD_UPDATED_DEVICE_POLICY)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.CBD_UPDATED_DEVICE_POLICY)
 
     def create_process_request(self, param, params, query, result_params):
         if "ip" in param:
@@ -540,9 +546,11 @@ class CarbonBlackDefenseConnector(BaseConnector):
             result_params["rows"] = params["rows"] = limit
 
         if not query:
-            return action_result.set_status(phantom.APP_ERROR, CBD_REQUIRED_FIELD_MSG_PROCESS)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.CBD_REQUIRED_FIELD_MSG_PROCESS
+            )
 
-        get_job_id_api = CBD_LIST_PROCESS_GET_JOB_API.format(self._org_key)
+        get_job_id_api = consts.CBD_LIST_PROCESS_GET_JOB_API.format(self._org_key)
         ret_val, resp_json_job_id = self._make_rest_call(
             get_job_id_api, action_result, data=params, method="post", is_new_api=True
         )
@@ -558,7 +566,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return ret_val
 
-        get_result_api = CBD_LIST_PROCESS_RESULT_API.format(self._org_key, job_id)
+        get_result_api = consts.CBD_LIST_PROCESS_RESULT_API.format(self._org_key, job_id)
         ret_val, resp_json = self._make_rest_call(
             get_result_api, action_result, params=result_params, is_new_api=True
         )
@@ -575,7 +583,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         summary["num_results"] = total_result
         message = f"Num results: {total_result}"
         if not is_completed_eq_contacted:
-            message += CBD_COMPLETED_NOT_EQ_CONTACTED
+            message += consts.CBD_COMPLETED_NOT_EQ_CONTACTED
         return action_result.set_status(phantom.APP_SUCCESS, message)
 
     def create_events_data(self, param, params, query):
@@ -641,10 +649,10 @@ class CarbonBlackDefenseConnector(BaseConnector):
         params, query = self.create_events_data(param, params, query)
 
         if not query:
-            return action_result.set_status(phantom.APP_ERROR, CBD_REQUIRED_FIELD_MSG)
+            return action_result.set_status(phantom.APP_ERROR, consts.CBD_REQUIRED_FIELD_MSG)
 
         ret_val, resp_json = self._make_rest_call(
-            CBD_LIST_EVENT_GET_JOB_API.format(self._org_key),
+            consts.CBD_LIST_EVENT_GET_JOB_API.format(self._org_key),
             action_result,
             data=params,
             method="post",
@@ -683,13 +691,13 @@ class CarbonBlackDefenseConnector(BaseConnector):
 
         while True:
             elapsed_time = time.time() - start_time
-            if elapsed_time > CBD_MAX_RESULTS_TIMEOUT:
+            if elapsed_time > consts.CBD_MAX_RESULTS_TIMEOUT:
                 return ret_val, resp_json_search_event, False
 
             if job_name == "search_jobs" or job_name == "detail_jobs":
                 params = {"rows": 500}
                 ret_val, resp_json_search_event = self._make_rest_call(
-                    CBD_EVENT_JOB_RESULT_API.format(job_id, self._org_key, job_name),
+                    consts.CBD_EVENT_JOB_RESULT_API.format(job_id, self._org_key, job_name),
                     action_result,
                     params=params,
                     is_new_api=True,
@@ -712,7 +720,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
             max_retry -= 1
             if job_name == "process_jobs":
                 ret_val, resp_json_search_event = self._make_rest_call(
-                    CBD_LIST_PROCESS_VERIFY_JOB_API.format(self._org_key, job_id),
+                    consts.CBD_LIST_PROCESS_VERIFY_JOB_API.format(self._org_key, job_id),
                     action_result,
                     is_new_api=True,
                 )
@@ -737,7 +745,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         self.debug_print("query parameters for getEvent are", format(params))
 
         ret_val, resp_json = self._make_rest_call(
-            CBD_GET_EVENT_API.format(self._org_key),
+            consts.CBD_GET_EVENT_API.format(self._org_key),
             action_result,
             data=params,
             method="post",
@@ -781,7 +789,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
             )
 
         ret_val, resp_json = self._make_rest_call(
-            CBD_GET_ALERT_API.format(id, self._org_key), action_result, is_new_api=True
+            consts.CBD_GET_ALERT_API.format(id, self._org_key), action_result, is_new_api=True
         )
 
         if phantom.is_fail(ret_val):
@@ -796,7 +804,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
                 "query": f"alert_id:{id}",
             }
             ret_val, resp_json = self._make_rest_call(
-                CBD_SEARCH_ALERT_API.format(self._org_key),
+                consts.CBD_SEARCH_ALERT_API.format(self._org_key),
                 action_result,
                 method="post",
                 data=data,
@@ -825,7 +833,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        ret_val, resp_json = self._make_rest_call(CBD_NOTIFICATION_API, action_result)
+        ret_val, resp_json = self._make_rest_call(consts.CBD_NOTIFICATION_API, action_result)
 
         if phantom.is_fail(ret_val):
             return ret_val
@@ -845,7 +853,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         policy_id = self._validate_path_identifier(action_result, param["policy_id"], "Policy ID")
         if policy_id is None:
             return action_result.get_status()
-        endpoint = CBD_POLICY_API.format(self._org_key) + "/" + str(policy_id)
+        endpoint = consts.CBD_POLICY_API.format(self._org_key) + "/" + str(policy_id)
 
         try:
             data = json.loads(param["policy"])
@@ -859,13 +867,13 @@ class CarbonBlackDefenseConnector(BaseConnector):
             try:
                 data["id"] = policy_id
             except TypeError:
-                return action_result.set_status(phantom.APP_ERROR, CBD_JSON_FORMAT_ERROR)
+                return action_result.set_status(phantom.APP_ERROR, consts.CBD_JSON_FORMAT_ERROR)
 
         if "org_key" not in data:
             try:
                 data["org_key"] = self._org_key
             except TypeError:
-                return action_result.set_status(phantom.APP_ERROR, CBD_JSON_FORMAT_ERROR)
+                return action_result.set_status(phantom.APP_ERROR, consts.CBD_JSON_FORMAT_ERROR)
 
         ret_val, response = self._make_rest_call(endpoint, action_result, data=data, method="put")
 
@@ -875,7 +883,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         action_result.add_data(response)
         action_result.set_summary({"policy_id": policy_id})
 
-        return action_result.set_status(phantom.APP_SUCCESS, CBD_POLICY_UPDATED_SUCCESS)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.CBD_POLICY_UPDATED_SUCCESS)
 
     def _handle_get_policy(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -883,7 +891,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         policy_id = self._validate_path_identifier(action_result, param["policy_id"], "Policy ID")
         if policy_id is None:
             return action_result.get_status()
-        endpoint = CBD_POLICY_API.format(self._org_key) + "/" + str(policy_id)
+        endpoint = consts.CBD_POLICY_API.format(self._org_key) + "/" + str(policy_id)
         ret_val, response = self._make_rest_call(endpoint, action_result)
 
         if phantom.is_fail(ret_val):
@@ -893,7 +901,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         action_result.add_data(response)
         action_result.set_summary({"policy_id": policy_id})
 
-        return action_result.set_status(phantom.APP_SUCCESS, CBD_POLICY_RETRIEVED_SUCCESS)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.CBD_POLICY_RETRIEVED_SUCCESS)
 
     def handle_action(self, param):
         ret_val = phantom.APP_SUCCESS
@@ -971,7 +979,7 @@ if __name__ == "__main__":
         try:
             print("Accessing the Login page")
             login_url = BaseConnector._get_phantom_base_url() + "/login"
-            r = requests.get(login_url, verify=verify, timeout=CBD_DEFAULT_REQUEST_TIMEOUT)
+            r = requests.get(login_url, verify=verify, timeout=consts.CBD_DEFAULT_REQUEST_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -989,7 +997,7 @@ if __name__ == "__main__":
                 verify=verify,
                 data=data,
                 headers=headers,
-                timeout=CBD_DEFAULT_REQUEST_TIMEOUT,
+                timeout=consts.CBD_DEFAULT_REQUEST_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
