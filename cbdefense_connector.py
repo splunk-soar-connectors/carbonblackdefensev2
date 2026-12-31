@@ -284,7 +284,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
         self.save_progress("Querying policies to test connectivity")
 
-        ret_val, response = self._make_rest_call(
+        ret_val, _response = self._make_rest_call(
             consts.CBD_POLICY_SUMMARY_API.format(self._org_key), action_result
         )
 
@@ -354,7 +354,7 @@ class CarbonBlackDefenseConnector(BaseConnector):
         if policy_id is None:
             return action_result.get_status()
 
-        ret_val, response = self._make_rest_call(
+        ret_val, _response = self._make_rest_call(
             consts.CBD_POLICY_API_DEL.format(self._org_key, policy_id),
             action_result,
             method="delete",
