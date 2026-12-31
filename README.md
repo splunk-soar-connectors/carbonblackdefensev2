@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 2.0.1 <br>
 Product Vendor: Carbon Black <br>
 Product Name: Carbon Black Defense <br>
-Minimum Product Version: 6.2.1
+Minimum Product Version: 7.0.0
 
 This app integrates with an instance of Carbon Black defense to run investigative and generic actions
 
