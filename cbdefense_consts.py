@@ -1,4 +1,4 @@
-# File: cbdefense_consts.py
+# This source file is cbdefense_consts.py.
 #
 # Copyright (c) 2024-2026 Splunk Inc.
 #

@@ -1,4 +1,4 @@
-# File: cbdefense_connector.py
+# This source file is cbdefense_connector.py.
 #
 # Copyright (c) 2024-2026 Splunk Inc.
 #
